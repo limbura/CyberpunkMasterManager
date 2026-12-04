@@ -94,6 +94,8 @@ class ThermalPrinterService:
             if (not hasattr(api, 'LabelPrinter') or not hasattr(api, 'DeviceStatusError')
                     or not hasattr(api.LabelPrinter, 'print_copies')):
                 raise RuntimeError('Обнови CyberpunkIdPrinter: требуется LabelPrinter с методом print_copies.')
+            if not hasattr(getattr(api, 'LabelSettings', None), 'calibration_threshold'):
+                raise RuntimeError('Обнови CyberpunkIdPrinter: требуется LabelSettings с параметром calibration_threshold.')
             from cyberwall_id_printer.layout import render_for_head
             self._render = render_for_head
             self._removal_error = api.RemovalRequired

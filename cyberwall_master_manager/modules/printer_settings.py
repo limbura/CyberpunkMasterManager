@@ -14,7 +14,7 @@ DEFAULTS = {
     'paper': {'type': 'continuous', 'roll_width_mm': 57.0, 'width_mm': 40.0,
               'height_mm': 30.0, 'offset_x_mm': 0.0, 'dpi': 203.2},
     'labels': {'feed_mm': 15.0, 'retract_mm': 25.0, 'gap_mm': 2.0, 'position_timeout': 20.0,
-               'settle_seconds': 3.0, 'motion_settle_seconds': 5.0},
+               'settle_seconds': 3.0, 'motion_settle_seconds': 5.0, 'calibration_threshold': 300},
     'layout': {'inactive_segments': True, 'decorations': True},
 }
 
@@ -49,6 +49,10 @@ def printer_settings(raw):
     labels = result['labels']
     for key in DEFAULTS['labels']:
         value = labels[key]
+        if key == 'calibration_threshold':
+            if type(value) is not int or not 0 <= value <= 65535:
+                raise ValueError('[printer.labels] calibration_threshold: целое число 0…65535.')
+            continue
         if type(value) not in (int, float) or not isfinite(value) or value <= 0:
             raise ValueError(f'[printer.labels] {key}: положительное конечное число.')
         if key in ('feed_mm', 'retract_mm', 'gap_mm') and not 0.25 <= value <= 25:

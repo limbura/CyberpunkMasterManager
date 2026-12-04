@@ -171,6 +171,47 @@ class SettingsAndMenuTests(unittest.TestCase):
                     {'layout': {'decorations': 'true'}}):
             with self.assertRaises(ValueError): printer_settings(raw)
 
+    def test_calibration_threshold_default_and_validation(self):
+        self.assertEqual(printer_settings({})['labels']['calibration_threshold'], 300)
+        for value in (0, 250, 300, 65535):
+            with self.subTest(value=value):
+                self.assertEqual(printer_settings({'labels': {'calibration_threshold': value}})
+                                 ['labels']['calibration_threshold'], value)
+        for value in (-1, 65536, 300.0, True, '300', float('nan'), None):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'calibration_threshold'):
+                printer_settings({'labels': {'calibration_threshold': value}})
+
+    def test_calibration_threshold_passed_to_label_printer(self):
+        from types import ModuleType
+        from dataclasses import dataclass
+        api = ModuleType('cyberwall_id_printer')
+        api.Printer = SimpleNamespace(check_connection=Mock())
+        api.TiMiniBackend = Mock()
+        api.MediaConfig = Mock()
+        api.LabelPrinter = Mock()
+        api.DeviceStatusError = RuntimeError
+        api.RemovalRequired = RuntimeError
+        @dataclass
+        class Settings:
+            calibration_threshold: int = 300
+            feed_mm: float = 15.0
+            retract_mm: float = 25.0
+            gap_mm: float = 2.0
+            position_timeout: float = 20.0
+            settle_seconds: float = 3.0
+            motion_settle_seconds: float = 5.0
+        api.LabelSettings = Settings
+        layout = ModuleType('cyberwall_id_printer.layout')
+        layout.render_for_head = Mock()
+        service = ThermalPrinterService({'library_path': '', 'paper': {'type': 'labels'},
+            'labels': {'calibration_threshold': 412}}, '/tmp/config.toml')
+        with patch.dict(sys.modules, {'cyberwall_id_printer': api, 'cyberwall_id_printer.layout': layout}):
+            service._create()
+            self.assertEqual(api.LabelPrinter.call_args.kwargs['settings'].calibration_threshold, 412)
+            api.LabelSettings = object
+            with self.assertRaisesRegex(RuntimeError, 'calibration_threshold'):
+                service._create()
+
     def test_template_count_is_one_call(self):
         service = Mock(settings={'max_copies':100})
         ask = Mock(side_effect=['2', '10'])
