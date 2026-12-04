@@ -44,5 +44,5 @@ class LabelSettingsTests(unittest.TestCase):
             service = ThermalPrinterService({'library_path': '', 'paper': {'type': 'labels'},
                                              'labels': values}, '/tmp/config.toml')
             service._create()
-        api.LabelSettings.assert_called_once_with(**values)
+        api.LabelSettings.assert_called_once_with(**values, calibration_threshold=300)
         self.assertEqual(api.LabelPrinter.call_args.kwargs['settings'], 'label-settings')
